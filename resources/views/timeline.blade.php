@@ -5,16 +5,25 @@
   <header>
     <h1 class="brand">{{ config('app.name') }}</h1>
     <nav aria-label="Views">
-      <button type="button" data-view="timeline" aria-pressed="true">Timeline</button>
-      <button type="button" data-view="instagram" aria-pressed="false">Instagram</button>
+      <button type="button" data-view="timeline" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Timeline</button>
+      <button type="button" data-view="instagram" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg>Instagram</button>
     </nav>
-    <button type="button" class="primary" id="new">New item</button>
-    <form method="post" action="{{ route('logout') }}" class="account">
-      @csrf
-      <span>{{ auth()->user()->name }}</span>
-      <a href="{{ route('password.change') }}">Change password</a>
-      <button>Log out</button>
-    </form>
+    <button type="button" class="primary" id="new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>New item</button>
+    <details class="account" id="account">
+      <summary aria-label="Account: {{ auth()->user()->name }}">
+        <b aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</b>
+        <span>{{ auth()->user()->name }}</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+      </summary>
+      <div class="menu">
+        <p><strong>{{ auth()->user()->name }}</strong>{{ auth()->user()->email }}</p>
+        <a href="{{ route('password.change') }}"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Change password</a>
+        <form method="post" action="{{ route('logout') }}">
+          @csrf
+          <button><svg class="icon" aria-hidden="true"><use href="#i-out"/></svg>Log out</button>
+        </form>
+      </div>
+    </details>
   </header>
 
   <main id="timeline">

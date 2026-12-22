@@ -548,6 +548,18 @@ $('weekdays').append(
 form.ig_post_id.addEventListener('change', updateLinkedFields);
 $('new').addEventListener('click', () => openEditor());
 $('cancel').addEventListener('click', () => $('editor').close());
+// The account menu closes like a normal menu: on Escape, or on a click or focus elsewhere.
+const account = $('account');
+for (const type of ['click', 'focusin']) {
+  document.addEventListener(type, ({ target }) => {
+    if (!account.contains(target)) account.open = false;
+  });
+}
+account.addEventListener('keydown', ({ key }) => {
+  if (key !== 'Escape' || !account.open) return;
+  account.open = false;
+  account.querySelector('summary').focus();
+});
 $('today').addEventListener('click', goToToday);
 
 load().catch((err) => notify(err.message));
