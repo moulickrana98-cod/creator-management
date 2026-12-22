@@ -8,6 +8,9 @@
     <button class="primary">Log in</button>
   </form>
   <p><a href="{{ route('password.request') }}">Forgot password?</a></p>
+  @if (config('app.registration'))
+    <p>New here? <a href="{{ route('register') }}">Create an account</a></p>
+  @endif
   @if ($demoAccounts->isNotEmpty())
     <section class="demo" aria-labelledby="demo-title">
       <h2 id="demo-title">Demo logins</h2>
@@ -21,8 +24,5 @@
         </button>
       @endforeach
     </section>
-  @endif
-  @if (config('app.registration'))
-    <p>New here? <a href="{{ route('register') }}">Create an account</a></p>
   @endif
 </x-auth>
