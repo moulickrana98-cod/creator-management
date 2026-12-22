@@ -23,7 +23,7 @@ Accept the suggested answers and create a new project.
 ## 2. Add the database
 
 1. In the Vercel dashboard, open the project, then Storage, and add **Neon** (Postgres).
-2. Choose Singapore if it is offered. In the project's settings, under Functions, choose the same region. The app is slow if they are far apart.
+2. Choose Singapore. The app runs there too, as set by `regions` in `vercel.json`. If you choose another place, change that value to match: the app is very slow when they are far apart.
 3. Connect the database to the project's Production environment. Do not set a custom prefix.
 
 This gives the app its database address (`DATABASE_URL_UNPOOLED`) automatically.
