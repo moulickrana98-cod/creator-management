@@ -15,6 +15,7 @@ class ContentTest extends TestCase
 
     public function test_items_can_be_created_changed_and_deleted(): void
     {
+        $this->travelTo('2026-12-22 12:00:00');
         $this->actingAs(User::factory()->create());
         $id = $this->postJson('/api/items', $this->draft)
             ->assertCreated()->assertJson(['tags' => 'a, b', 'date' => null])->json('id');
@@ -32,10 +33,25 @@ class ContentTest extends TestCase
         $this->actingAs(User::factory()->create());
         foreach ([
             ['title' => ' '], ['type' => 'nope'], ['status' => 'scheduled'],
+            ['title' => "a\0b"], ['title' => ['a']], ['body' => "a\0b"], ['tags' => str_repeat('a', 51)],
+            ['date' => '1999-12-31'], ['date' => '2101-01-01'], ['date' => ['2027-01-01']],
+            ['status' => 'scheduled', 'date' => now()->subDay()->toIso8601String()],
+            ['status' => 'published', 'date' => now()->addDay()->toIso8601String()],
             ['date' => 'soonish'], ['url' => 'javascript:alert(1)'], ['ig_post_id' => 5],
         ] as $bad) {
             $this->postJson('/api/items', $bad + $this->draft)->assertUnprocessable();
         }
+    }
+
+    public function test_overdue_items_stay_editable(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+        $item = $user->items()->create(['status' => 'scheduled', 'date' => now()->subWeek(), 'body' => '', 'url' => ''] + $this->draft);
+        $same = ['status' => 'scheduled', 'date' => $item->date->startOfMinute()->toIso8601String()] + $this->draft;
+
+        $this->putJson("/api/items/{$item->id}", ['title' => 'Renamed'] + $same)->assertOk()->assertJson(['title' => 'Renamed']);
+        $this->putJson("/api/items/{$item->id}", ['date' => now()->subDay()->toIso8601String()] + $same)->assertJsonValidationErrors('date');
+        $this->putJson('/api/items/99999999999999999999', $same)->assertNotFound();
     }
 
     public function test_users_cannot_see_or_change_each_others_content(): void

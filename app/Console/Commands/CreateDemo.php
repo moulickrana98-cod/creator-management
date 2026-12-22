@@ -18,7 +18,7 @@ class CreateDemo extends Command
     public function handle(DatabaseSeeder $samples): int
     {
         $data = ['email' => Str::lower($this->argument('email')), 'name' => $this->option('name')];
-        $check = Validator::make($data, ['email' => ['required', 'email', 'unique:users'], 'name' => ['required', 'max:255']]);
+        $check = Validator::make($data, ['email' => ['required', ...User::EMAIL_RULES, 'unique:users'], 'name' => ['required', 'max:255']]);
         if ($check->fails()) {
             $this->error($check->errors()->first());
 

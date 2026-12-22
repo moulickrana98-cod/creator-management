@@ -3,25 +3,35 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\InstagramController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\PasswordController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1,register');
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
+    Route::get('/forgot-password', [PasswordController::class, 'showForgot'])->name('password.request');
+    Route::post('/forgot-password', [PasswordController::class, 'sendLink'])->middleware('throttle:6,1,forgot')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordController::class, 'showReset'])->name('password.reset');
+    Route::post('/reset-password', [PasswordController::class, 'reset'])->middleware('throttle:10,1,reset')->name('password.store');
 });
 
-Route::middleware('auth')->group(function () {
+// Up to 18 digits: longer numbers do not fit in a database id.
+Route::pattern('id', '[0-9]{1,18}');
+
+Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::view('/', 'timeline')->name('timeline');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/instagram/{id}/image', [InstagramController::class, 'image'])->whereNumber('id');
+    Route::get('/change-password', [PasswordController::class, 'showChange'])->name('password.change');
+    Route::post('/change-password', [PasswordController::class, 'change'])->middleware('throttle:6,1,change')->name('password.update');
+    Route::get('/instagram/{id}/image', [InstagramController::class, 'image']);
 
     Route::prefix('api')->group(function () {
         Route::get('/content', [ItemController::class, 'index']);
         Route::post('/items', [ItemController::class, 'store']);
-        Route::put('/items/{id}', [ItemController::class, 'update'])->whereNumber('id');
-        Route::delete('/items/{id}', [ItemController::class, 'destroy'])->whereNumber('id');
+        Route::put('/items/{id}', [ItemController::class, 'update']);
+        Route::delete('/items/{id}', [ItemController::class, 'destroy']);
         Route::put('/instagram', [InstagramController::class, 'connect']);
         Route::delete('/instagram', [InstagramController::class, 'disconnect']);
         Route::post('/instagram/sync', [InstagramController::class, 'sync']);

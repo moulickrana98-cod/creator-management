@@ -33,6 +33,9 @@ function icon(type) {
   return svg;
 }
 
+// The field name lets a form point at the input that needs a change.
+const fieldError = (field, message) => Object.assign(new Error(message), { field });
+
 async function api(method, path, body) {
   let res;
   try {
@@ -49,8 +52,8 @@ async function api(method, path, body) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const firstError = Object.values(data.errors ?? {})[0]?.[0];
-    throw new Error(firstError ?? (data.message || 'Something went wrong. Try again.'));
+    const [field, messages] = Object.entries(data.errors ?? {})[0] ?? [];
+    throw fieldError(field, messages?.[0] ?? (data.message || 'Something went wrong. Try again.'));
   }
   return data;
 }
@@ -386,9 +389,22 @@ function paintEditor() {
   $('editor').dataset.type = form.type.value;
 }
 
+function showFormError(err) {
+  $('form-error').textContent = err.message;
+  const input = err.field && form.elements[err.field];
+  if (!input) return;
+  input.setAttribute('aria-invalid', 'true');
+  input.focus();
+}
+
+function clearInvalid() {
+  for (const input of form.querySelectorAll('[aria-invalid]')) input.removeAttribute('aria-invalid');
+}
+
 function openEditor(item = {}) {
   editingId = item.id ?? null;
   form.reset();
+  clearInvalid();
   $('form-error').textContent = '';
   $('editor-title').textContent = editingId ? 'Edit item' : item.ig_post_id ? 'Save Instagram post as item' : 'New item';
   $('delete').hidden = !editingId;
@@ -419,17 +435,20 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const save = form.querySelector('[type=submit]');
   save.disabled = true;
+  clearInvalid();
+  $('form-error').textContent = '';
   try {
     const body = {};
+    if (!form.title.value.trim()) throw fieldError('title', 'Add a title.');
     for (const key of ['title', 'type', 'status', 'body', 'url', 'tags', 'ig_post_id']) body[key] = form[key].value;
-    if (form.date.validity.badInput) throw new Error('Complete the date and time, or clear it.');
+    if (form.date.validity.badInput) throw fieldError('date', 'Complete the date and time, or clear it.');
     body.date = form.date.value ? new Date(form.date.value).toISOString() : '';
     await api(editingId ? 'PUT' : 'POST', editingId ? `/api/items/${editingId}` : '/api/items', body);
     $('editor').close();
     await load();
     notify('Saved');
   } catch (err) {
-    $('form-error').textContent = err.message;
+    showFormError(err);
   } finally {
     save.disabled = false;
   }

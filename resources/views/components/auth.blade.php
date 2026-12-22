@@ -1,6 +1,7 @@
 @props(['title'])
 <x-page :title="$title">
   <x-slot:head>
+    <script type="module" src="{{ asset('validate.js') }}?v={{ filemtime(public_path('validate.js')) }}"></script>
     <script type="module" src="{{ asset('login.js') }}?v={{ filemtime(public_path('login.js')) }}"></script>
   </x-slot:head>
   <div class="auth">
@@ -65,6 +66,14 @@
       </svg>
       <p class="line">Every post, planned and published, in one timeline.</p>
     </div>
-    <main>{{ $slot }}</main>
+    <main>
+      @if (session('status'))
+        <p class="status-note" role="status">{{ session('status') }}</p>
+      @endif
+      @error('throttle')
+        <p class="error" role="alert">{{ $message }}</p>
+      @enderror
+      {{ $slot }}
+    </main>
   </div>
 </x-page>

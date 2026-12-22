@@ -1,19 +1,13 @@
 <x-auth title="Log in">
-  <form id="login" method="post" action="{{ route('login') }}">
+  <form id="login" method="post" action="{{ route('login') }}" data-validate>
     @csrf
     <h1>Log in</h1>
-    <label>Email
-      <input type="email" name="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
-    </label>
-    <label>Password
-      <input type="password" name="password" autocomplete="current-password" required>
-    </label>
-    @if ($errors->any())
-      <p class="error" role="alert">{{ $errors->first() }}</p>
-    @endif
+    <x-field name="email" label="Email" type="email" autocomplete="username" maxlength="255" required autofocus />
+    <x-field name="password" label="Password" type="password" autocomplete="current-password" required />
     <label class="check"><input type="checkbox" name="remember" value="1"> Keep me logged in</label>
     <button class="primary">Log in</button>
   </form>
+  <p><a href="{{ route('password.request') }}">Forgot password?</a></p>
   @if ($demoAccounts->isNotEmpty())
     <section class="demo" aria-labelledby="demo-title">
       <h2 id="demo-title">Demo logins</h2>

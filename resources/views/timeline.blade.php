@@ -12,6 +12,7 @@
     <form method="post" action="{{ route('logout') }}" class="account">
       @csrf
       <span>{{ auth()->user()->name }}</span>
+      <a href="{{ route('password.change') }}">Change password</a>
       <button>Log out</button>
     </form>
   </header>
@@ -73,7 +74,7 @@
     <form id="connect" novalidate>
       <h2>Bring in your posts</h2>
       <label>Instagram access token
-        <input type="password" name="token" autocomplete="off">
+        <input type="password" name="token" autocomplete="off" maxlength="2000">
         <small>Needs a Business or Creator account. Create the token at
           <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener noreferrer">Meta for Developers</a>
           with the instagram_business_basic permission. It is stored encrypted.</small>
@@ -90,20 +91,20 @@
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="form" novalidate>
       <h2 id="editor-title"></h2>
-      <label>Title <input name="title" autocomplete="off"></label>
+      <label>Title <input name="title" autocomplete="off" maxlength="255" required></label>
       <div class="pair">
         <label>Type <select name="type"></select></label>
         <label>Status <select name="status"></select></label>
       </div>
-      <label>Date and time <input name="date" type="datetime-local"></label>
-      <label>Content or notes <textarea name="body" rows="5"></textarea></label>
-      <label>Link <input name="url" type="url" placeholder="https://"></label>
-      <label>Tags <input name="tags" placeholder="Separate with commas" autocomplete="off"></label>
+      <label>Date and time <input name="date" type="datetime-local" min="2000-01-01T00:00" max="2100-12-31T23:59"></label>
+      <label>Content or notes <textarea name="body" rows="5" maxlength="200000"></textarea></label>
+      <label>Link <input name="url" type="url" placeholder="https://" maxlength="2048"></label>
+      <label>Tags <input name="tags" placeholder="Separate with commas" autocomplete="off" maxlength="500"></label>
       <label id="link-field">Instagram post <select name="ig_post_id"></select>
         <small>Linking marks the item as published and uses the post's date.</small>
       </label>
-      <p id="form-error" class="error" role="alert"></p>
       <div class="actions">
+        <p id="form-error" class="error" role="alert"></p>
         <button type="button" id="delete" class="danger">Delete</button>
         <button type="button" id="cancel">Cancel</button>
         <button type="submit" class="primary">Save</button>

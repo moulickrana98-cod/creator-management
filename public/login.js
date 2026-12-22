@@ -1,11 +1,13 @@
-// Also loaded on the register page, which has no demo logins.
+// Also loaded on the other account pages, which have no demo logins.
 const form = document.getElementById('login');
 
 for (const button of document.querySelectorAll('[data-email]')) {
   button.addEventListener('click', () => {
-    form.elements.email.value = button.dataset.email;
-    form.elements.password.value = button.dataset.password;
-    form.querySelector('.error')?.remove();
+    for (const name of ['email', 'password']) {
+      form.elements[name].value = button.dataset[name];
+      // Lets validate.js clear any message on the field.
+      form.elements[name].dispatchEvent(new Event('input', { bubbles: true }));
+    }
     form.querySelector('button').focus();
   });
 }

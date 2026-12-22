@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -28,11 +27,15 @@ class AuthController extends Controller
     {
         abort_unless(config('app.registration'), 404);
 
-        $request->merge(['email' => Str::lower((string) $request->string('email'))]);
+        $this->lowercaseEmail($request);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'password' => ['required', 'string', 'confirmed', Password::min(8), 'max:72'],
+            'name' => ['required', 'string', 'max:255', 'regex:/^\P{Cc}+$/u'],
+            'email' => ['bail', 'required', ...User::EMAIL_RULES, 'unique:users'],
+            'password' => ['required', 'string', Password::defaults()],
+            'password_confirmation' => ['required', 'string', 'same:password'],
+        ], [
+            'email.unique' => 'An account already uses that email. Log in instead.',
+            'password_confirmation.same' => 'The passwords do not match.',
         ]);
 
         Auth::login(User::create($data));
@@ -52,9 +55,9 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
-        $request->merge(['email' => Str::lower((string) $request->string('email'))]);
+        $this->lowercaseEmail($request);
         $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', ...User::EMAIL_RULES],
             'password' => ['required', 'string'],
         ]);
 

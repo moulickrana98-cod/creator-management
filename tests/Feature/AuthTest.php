@@ -22,27 +22,37 @@ class AuthTest extends TestCase
     {
         $this->post('/register', [
             'name' => 'Asha', 'email' => 'Asha@Example.com',
-            'password' => 'long-enough', 'password_confirmation' => 'long-enough',
+            'password' => 'Long-enough1', 'password_confirmation' => 'Long-enough1',
         ])->assertRedirect('/');
         $this->assertAuthenticated();
-        $this->assertNotSame('long-enough', User::first()->password);
+        $this->assertNotSame('Long-enough1', User::first()->password);
         $this->get('/')->assertOk()->assertSee('Asha');
 
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
 
-        $this->post('/login', ['email' => 'ASHA@example.com', 'password' => 'long-enough'])->assertRedirect('/');
+        $this->post('/login', ['email' => 'ASHA@example.com', 'password' => 'Long-enough1'])->assertRedirect('/');
         $this->assertAuthenticated();
     }
 
     public function test_bad_registrations_are_refused(): void
     {
         User::factory()->create(['email' => 'taken@example.com']);
-        $good = ['name' => 'A', 'email' => 'a@example.com', 'password' => 'long-enough', 'password_confirmation' => 'long-enough'];
+        $good = ['name' => 'A', 'email' => 'a@example.com', 'password' => 'Long-enough1', 'password_confirmation' => 'Long-enough1'];
 
         $this->post('/register', ['email' => 'TAKEN@example.com'] + $good)->assertSessionHasErrors('email');
         $this->post('/register', ['password' => 'short', 'password_confirmation' => 'short'] + $good)->assertSessionHasErrors('password');
-        $this->post('/register', ['password_confirmation' => 'different'] + $good)->assertSessionHasErrors('password');
+        $this->post('/register', ['password_confirmation' => 'different'] + $good)->assertSessionHasErrors('password_confirmation');
+        foreach (['long-enough1', 'LONG-ENOUGH1', 'Long-enough', 'Longenough1', 'Lo-1', 'Aa1!'.str_repeat('é', 40)] as $weak) {
+            $this->post('/register', ['password' => $weak, 'password_confirmation' => $weak] + $good)->assertSessionHasErrors('password');
+        }
+        $this->travel(2)->minutes();
+        foreach (['nope', 'a@site', 'a b@example.com', ['a@example.com']] as $email) {
+            $this->post('/register', ['email' => $email] + $good)->assertSessionHasErrors('email');
+        }
+        foreach ([' ', str_repeat('a', 256), "a\0b"] as $name) {
+            $this->post('/register', ['name' => $name] + $good)->assertSessionHasErrors('name');
+        }
         $this->assertGuest();
     }
 

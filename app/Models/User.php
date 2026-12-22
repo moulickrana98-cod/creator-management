@@ -17,6 +17,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /** The filter check also refuses addresses without a full domain, such as name@site. */
+    public const EMAIL_RULES = ['string', 'max:255', 'email:rfc,filter'];
+
     /**
      * @return array<string, string>
      */

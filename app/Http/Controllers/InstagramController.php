@@ -17,8 +17,11 @@ class InstagramController extends Controller
     public function connect(Request $request): JsonResponse
     {
         $data = $request->validate(
-            ['token' => ['required', 'string', 'max:2000']],
-            ['token.required' => 'Paste your Instagram token.'],
+            ['token' => ['bail', 'required', 'string', 'max:2000', 'regex:/^[!-~]+$/']],
+            [
+                'token.required' => 'Paste your Instagram token.',
+                'token.regex' => 'That is not an Instagram token. Copy it again without spaces.',
+            ],
         );
 
         return $this->attempt($request, function () use ($request, $data) {

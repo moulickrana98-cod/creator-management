@@ -39,9 +39,11 @@ button:disabled, input:disabled, select:disabled { opacity: 0.55; cursor: not-al
 .error { font-weight: 600; }
 .error:empty { display: none; }
 form { display: grid; gap: 1rem; }
-label { display: grid; gap: 0.3rem; font-weight: 600; }
-label input, label select, label textarea { width: 100%; font-weight: 400; }
+label, .field { display: grid; gap: 0.3rem; }
+label { font-weight: 600; }
+.field input, label input, label select, label textarea { width: 100%; font-weight: 400; }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: 0; }
+[aria-invalid="true"], [aria-invalid="true"]:focus { border-color: var(--danger); }
 textarea { resize: vertical; }
 small { font-size: 0.875rem; color: var(--muted); font-weight: 400; }
 
@@ -61,6 +63,7 @@ nav button, .account button { background: none; }
 nav button[aria-pressed="true"] { background: #fff; }
 header .primary, .hero .primary, .ig-bar button { background: var(--dark); color: #fff; }
 .account { display: flex; align-items: center; gap: 0.25rem; }
+.account a { padding: 0.5rem; }
 .account span { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 2rem 3.5rem; align-items: stretch; padding-block: 1.75rem 3rem; }
@@ -165,7 +168,8 @@ dialog::backdrop { background: rgb(29 11 22 / 0.7); }
 dialog form { padding: 0 1.5rem 1.5rem; }
 dialog h2 { margin-inline: -1.5rem; padding: 1.75rem 1.5rem 1.25rem; background: var(--type); color: var(--dark); font-size: 2rem; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.actions { position: sticky; bottom: 0; display: flex; gap: 0.5rem; justify-content: flex-end; margin: 0 -1.5rem -1.5rem; padding: 1rem 1.5rem; background: var(--bg); }
+.actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; margin: 0 -1.5rem -1.5rem; padding: 1rem 1.5rem; background: var(--bg); }
+#form-error { flex: 1 0 100%; }
 #delete { margin-right: auto; }
 
 .auth { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 100vh; }
@@ -175,6 +179,12 @@ dialog h2 { margin-inline: -1.5rem; padding: 1.75rem 1.5rem 1.25rem; background:
 .auth main { align-self: center; justify-self: center; width: min(27rem, 100% - 2rem); padding: 1.5rem 0; }
 .auth h1 { font-size: 2.5rem; }
 .auth main > p { margin-top: 1.25rem; }
+.auth main > .error { margin: 0 0 1.25rem; }
+.auth main > .status-note { margin: 0 0 1.25rem; padding: 0.75rem 1rem; background: var(--other); color: var(--dark); border-radius: 14px; font-weight: 600; }
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0.1rem 0.75rem; margin: 0.2rem 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.875rem; }
+.rules li::before { content: "\25CB"; display: inline-block; width: 1.25em; }
+.rules .met { color: var(--ink); font-weight: 600; }
+.rules .met::before { content: "\2713"; }
 .check { display: flex; align-items: center; gap: 0.6rem; font-weight: 400; }
 .check input { width: 1.25rem; height: 1.25rem; min-height: 0; accent-color: var(--pink); }
 .demo { display: grid; gap: 0.5rem; margin: 1.75rem 0 1.25rem; }
@@ -204,6 +214,7 @@ dialog h2 { margin-inline: -1.5rem; padding: 1.75rem 1.5rem 1.25rem; background:
 }
 @media (max-width: 36rem) {
   header { gap: 0.5rem; }
+  .rules { grid-template-columns: 1fr; }
   header .brand { flex: 1 0 40%; }
   .account { order: 1; }
   .account span { display: none; }

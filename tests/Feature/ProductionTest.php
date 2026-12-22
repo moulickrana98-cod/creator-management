@@ -17,7 +17,7 @@ class ProductionTest extends TestCase
         $this->get('/login')->assertOk()->assertDontSee('Create an account');
         $this->get('/register')->assertNotFound();
         $this->post('/register', [
-            'name' => 'A', 'email' => 'a@example.com', 'password' => 'long-enough', 'password_confirmation' => 'long-enough',
+            'name' => 'A', 'email' => 'a@example.com', 'password' => 'Long-enough1', 'password_confirmation' => 'Long-enough1',
         ])->assertNotFound();
         $this->assertSame(0, User::count());
     }
