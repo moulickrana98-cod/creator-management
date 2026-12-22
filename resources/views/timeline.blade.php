@@ -2,52 +2,83 @@
   <x-slot:head>
     <script type="module" src="{{ asset('app.js') }}?v={{ filemtime(public_path('app.js')) }}"></script>
   </x-slot:head>
-  <header>
-    <h1 class="brand">{{ config('app.name') }}</h1>
+  <div class="app">
+  <aside class="side" aria-label="Sidebar">
+    <p class="brand"><x-logo />{{ config('app.name') }}</p>
     <nav aria-label="Views">
-      <button type="button" data-view="timeline" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Timeline</button>
-      <button type="button" data-view="instagram" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg>Instagram</button>
+      <button type="button" data-view="home" aria-pressed="true"><x-icon name="home" /><span>Home</span></button>
+      <button type="button" data-view="timeline" aria-pressed="false"><x-icon name="calendar" /><span>Timeline</span><b id="side-overdue" hidden></b></button>
+      <button type="button" data-view="instagram" aria-pressed="false"><x-icon name="instagram" /><span>Instagram</span></button>
     </nav>
-    <button type="button" class="primary" id="new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>New item</button>
+    <section class="side-group" aria-labelledby="types-title">
+      <h2 id="types-title">Content</h2>
+      <div id="side-types"></div>
+    </section>
+    <section class="side-group" id="recents-group" aria-labelledby="recents-title">
+      <h2 id="recents-title">Recents</h2>
+      <div id="recents"></div>
+    </section>
     <details class="account" id="account">
       <summary aria-label="Account: {{ auth()->user()->name }}">
         <b aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</b>
         <span>{{ auth()->user()->name }}</span>
-        <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+        <x-icon name="down" />
       </summary>
       <div class="menu">
         <p><strong>{{ auth()->user()->name }}</strong>{{ auth()->user()->email }}</p>
-        <a href="{{ route('password.change') }}"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Change password</a>
+        <a href="{{ route('password.change') }}"><x-icon name="lock" />Change password</a>
         <form method="post" action="{{ route('logout') }}">
           @csrf
-          <button><svg class="icon" aria-hidden="true"><use href="#i-out"/></svg>Log out</button>
+          <button><x-icon name="out" />Log out</button>
         </form>
       </div>
     </details>
+  </aside>
+
+  <div class="work">
+  <header class="top">
+    <h1 id="view-name">Home</h1>
+    <button type="button" class="primary" id="new"><x-icon name="plus" />New item</button>
   </header>
 
-  <main id="timeline">
-    <section class="hero" aria-label="Overview">
-      <div class="next">
-        <p id="next-when"></p>
-        <h2 id="next-title"></h2>
-        <button type="button" class="primary" id="next-open">Open it</button>
-        <dl>
-          <div><dt>Scheduled</dt><dd id="n-scheduled"></dd></div>
-          <div><dt>Published</dt><dd id="n-published"></dd></div>
-          <div><dt>Ideas and drafts</dt><dd id="n-ideas"></dd></div>
-        </dl>
-      </div>
-      <div class="calendar">
+  <main id="home">
+    <p class="home-date" id="home-date"></p>
+    <p class="home-summary" id="home-summary"></p>
+    <div class="stats" id="stats"></div>
+    <div class="panels">
+      <section class="panel" aria-labelledby="activity-title">
+        <div class="panel-head">
+          <h2 id="activity-title">Posting activity</h2>
+          <span class="pill" id="activity-pill"></span>
+        </div>
+        <p class="quiet">Posts per week, from 5 weeks ago to 2 weeks ahead</p>
+        <p class="figure"><strong id="activity-total"></strong> <span id="activity-planned"></span></p>
+        <ul class="legend" aria-hidden="true"><li class="is-published">Published</li><li class="is-scheduled">Scheduled</li></ul>
+        <div class="chart" id="chart"></div>
+      </section>
+      <section class="panel" aria-labelledby="next-title">
+        <h2 id="next-title">Up next</h2>
+        <p class="quiet" id="next-note"></p>
+        <div class="rows" id="next"></div>
+      </section>
+      <section class="panel" aria-labelledby="month-name">
         <div class="month">
           <h2 id="month-name" aria-live="polite"></h2>
-          <button type="button" id="month-back" aria-label="Previous month">&larr;</button>
-          <button type="button" id="month-next" aria-label="Next month">&rarr;</button>
+          <button type="button" id="month-back" aria-label="Previous month"><x-icon name="left" /></button>
+          <button type="button" id="month-next" aria-label="Next month"><x-icon name="right" /></button>
         </div>
         <div id="weekdays" aria-hidden="true"></div>
         <div id="days"></div>
-      </div>
-    </section>
+      </section>
+      <section class="panel" aria-labelledby="best-title">
+        <h2 id="best-title">Most liked posts</h2>
+        <p class="quiet">From your Instagram</p>
+        <div class="rows" id="best"></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="timeline" hidden>
     <div class="chips" id="chips" role="group" aria-label="Type"></div>
     <div class="filters">
       <input type="search" id="search" placeholder="Search titles, notes, tags" aria-label="Search">
@@ -60,10 +91,10 @@
     </div>
     <div class="columns">
       <section id="dated" aria-label="Dated content"></section>
-      <aside aria-labelledby="undated-title">
+      <section class="waiting" aria-labelledby="undated-title">
         <h2 id="undated-title">Waiting for a date</h2>
         <div id="undated"></div>
-      </aside>
+      </section>
     </div>
   </main>
 
@@ -80,7 +111,7 @@
       </div>
     </div>
     <div class="ig-body">
-    <form id="connect" novalidate>
+    <form id="connect" class="panel" novalidate>
       <h2>Bring in your posts</h2>
       <label>Instagram access token
         <input type="password" name="token" autocomplete="off" maxlength="2000">
@@ -94,8 +125,21 @@
     <div id="grid"></div>
     </div>
   </main>
+  </div>
+  </div>
 
   <p id="notice" role="status">{{ session('status') }}</p>
+
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <h2 id="viewer-title"></h2>
+    <div id="viewer-frame"></div>
+    <div class="viewer-bar">
+      <p id="viewer-stats"></p>
+      <button type="button" id="viewer-close">Close</button>
+      <button type="button" id="viewer-edit"></button>
+      <a class="primary" id="viewer-open" target="_blank" rel="noopener noreferrer">Watch on Instagram</a>
+    </div>
+  </dialog>
 
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="form" novalidate>

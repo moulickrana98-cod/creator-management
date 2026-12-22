@@ -99,6 +99,32 @@ function entries() {
 }
 
 function openEntry(entry) {
+  const code = entry.post?.permalink.match(/^https:\/\/www\.instagram\.com\/(?:[\w.]+\/)?(?:p|reel|tv)\/([\w-]+)/)?.[1];
+  if (code) openViewer(entry, code);
+  else editEntry(entry);
+}
+
+// Instagram's own player shows the real post, so nothing is copied and the caption is the original.
+function openViewer(entry, code) {
+  $('viewer-title').textContent = entry.title;
+  $('viewer-stats').textContent = [format(new Date(entry.date), { dateStyle: 'medium' }), stats(entry.post)].filter(Boolean).join(' · ');
+  $('viewer-open').href = entry.post.permalink;
+  $('viewer-edit').textContent = entry.item ? 'Edit item' : 'Save as item';
+  $('viewer-edit').onclick = () => {
+    $('viewer').close();
+    editEntry(entry);
+  };
+  const frame = el('iframe', {
+    src: `https://www.instagram.com/p/${code}/embed/captioned/`,
+    title: `Instagram post: ${entry.title}`,
+    allow: 'encrypted-media; fullscreen; picture-in-picture',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+  });
+  $('viewer-frame').replaceChildren(frame);
+  $('viewer').showModal();
+}
+
+function editEntry(entry) {
   if (entry.item) return openEditor(entry.item);
   openEditor({
     title: entry.title,
@@ -122,7 +148,7 @@ function stats(post) {
 }
 
 function card(entry) {
-  const overdue = entry.status === 'scheduled' && new Date(entry.date) < new Date();
+  const overdue = isOverdue(entry);
   const meta = [
     TYPES[entry.type],
     entry.date && format(new Date(entry.date), { timeStyle: 'short' }),
@@ -135,9 +161,7 @@ function card(entry) {
     el(
       'div',
       { className: 'cover' },
-      entry.post?.has_image
-        ? el('img', { src: `/instagram/${entry.post.id}/image`, alt: '', loading: 'lazy' })
-        : icon(entry.type)
+      thumb(entry)
     ),
     el(
       'div',
@@ -157,28 +181,175 @@ function card(entry) {
   return node;
 }
 
-function renderHero() {
+const DAY = 86_400_000;
+const byDate = (a, b) => Date.parse(a.date) - Date.parse(b.date);
+const isOverdue = (entry) => entry.status === 'scheduled' && new Date(entry.date) < new Date();
+const thumb = (entry) =>
+  entry.post?.has_image
+    ? el('img', { src: `/instagram/${entry.post.id}/image`, alt: '', loading: 'lazy' })
+    : icon(entry.type);
+
+function row(entry, note, pill) {
+  const node = el(
+    'button',
+    { type: 'button', className: 'row', onclick: () => openEntry(entry) },
+    el('span', { className: 'cover' }, thumb(entry)),
+    el('span', { className: 'row-text' }, el('strong', { textContent: entry.title }), el('small', {}, note, pill ? el('span', { className: 'pill bad', textContent: pill }) : null))
+  );
+  node.dataset.type = entry.type;
+  return node;
+}
+
+function stat(label, value, note, pill, tone = '') {
+  return el(
+    'div',
+    { className: 'stat' },
+    el('h2', { textContent: label }),
+    el('strong', { textContent: value }),
+    el('p', {}, pill ? el('span', { className: `pill ${tone}`, textContent: pill }) : null, note)
+  );
+}
+
+function renderHome() {
   const all = entries();
   const now = new Date();
-  const next = all
-    .filter((e) => e.status === 'scheduled' && new Date(e.date) >= now)
-    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
-  if (next) {
-    const date = new Date(next.date);
-    const days = Math.round((new Date(dayKey(date) + 'T00:00') - new Date(dayKey(now) + 'T00:00')) / 86_400_000);
-    const when = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(days, 'day');
-    $('next-when').textContent = `Next up ${when}, ${format(date, { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`;
-    $('next-title').textContent = next.title;
-    $('next-open').onclick = () => openEntry(next);
-  } else {
-    $('next-when').textContent = 'Nothing scheduled';
-    $('next-title').textContent = 'What will you post next?';
-  }
-  $('next-open').hidden = !next;
-  $('n-scheduled').textContent = all.filter((e) => e.status === 'scheduled').length;
-  $('n-published').textContent = all.filter((e) => e.status === 'published').length;
-  $('n-ideas').textContent = all.filter((e) => e.status === 'idea' || e.status === 'draft').length;
+  const scheduled = all.filter((e) => e.status === 'scheduled').sort(byDate);
+  const overdue = scheduled.filter(isOverdue);
+  const upcoming = scheduled.filter((e) => !isOverdue(e));
+  const week = upcoming.filter((e) => new Date(e.date) - now < 7 * DAY);
 
+  $('home-date').textContent = format(now, { weekday: 'long', day: 'numeric', month: 'long' });
+  const late = overdue.length ? `${overdue.length} ${overdue.length === 1 ? 'is' : 'are'} overdue` : '';
+  const soon = week.length
+    ? `${count(week.length, 'post')} ${week.length === 1 ? 'goes' : 'go'} out in the next 7 days`
+    : 'Nothing goes out in the next 7 days';
+  $('home-summary').textContent = all.length
+    ? `${[soon, late].filter(Boolean).join(' and ')}.`
+    : 'Nothing here yet. Choose New item to plan your first post.';
+  $('side-overdue').hidden = !overdue.length;
+  $('side-overdue').textContent = overdue.length;
+  $('side-overdue').title = `${overdue.length} overdue`;
+
+  const publishedIn = (offset) => {
+    const from = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+    const to = new Date(now.getFullYear(), now.getMonth() + offset + 1, 1);
+    return all.filter((e) => e.status === 'published' && new Date(e.date) >= from && new Date(e.date) < to).length;
+  };
+  const change = publishedIn(0) - publishedIn(-1);
+  const ideas = all.filter((e) => e.status === 'idea').length;
+  const drafts = all.filter((e) => e.status === 'draft').length;
+  const liked = all.filter((e) => typeof e.post?.likes === 'number').sort((a, b) => b.post.likes - a.post.likes);
+  const average = liked.length ? Math.round(liked.reduce((sum, e) => sum + e.post.likes, 0) / liked.length) : null;
+  $('stats').replaceChildren(
+    stat('Scheduled', scheduled.length, overdue.length ? 'past their date' : `${week.length} in the next 7 days`, overdue.length ? `${overdue.length} overdue` : '', 'bad'),
+    stat('Published this month', publishedIn(0), 'vs last month', change ? `${change > 0 ? '+' : '−'}${Math.abs(change)}` : 'Same', change > 0 ? 'good' : change < 0 ? 'bad' : ''),
+    stat('Ideas and drafts', ideas + drafts, `${count(ideas, 'idea')}, ${count(drafts, 'draft')}`),
+    stat('Average likes', average ?? '–', average === null ? 'Sync Instagram to see this' : `across ${count(liked.length, 'post')}`)
+  );
+
+  const next = [...overdue, ...upcoming].slice(0, 5);
+  $('next-note').textContent = [count(upcoming.length, 'post') + ' planned', overdue.length && `${overdue.length} overdue`].filter(Boolean).join(' · ');
+  $('next').replaceChildren(
+    ...(next.length
+      ? next.map((e) => row(e, format(new Date(e.date), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), isOverdue(e) ? 'Overdue' : ''))
+      : [el('p', { className: 'quiet', textContent: 'Schedule a post and it shows up here.' })])
+  );
+  $('best').replaceChildren(
+    ...(liked.length
+      ? liked.slice(0, 5).map((e) => row(e, stats(e.post)))
+      : [el('p', { className: 'quiet', textContent: 'Connect Instagram to see which posts people like most.' })])
+  );
+
+  renderChart(all, week.length, overdue.length);
+  renderSidebar(all);
+  renderCalendar(all);
+}
+
+// Weekly columns: published at the bottom, scheduled on top.
+function renderChart(all, soon, late) {
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const weeks = Array.from({ length: 8 }, (_, i) => {
+    const at = (days) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + (i - 5) * 7 + days);
+    const inside = all.filter((e) => e.date && new Date(e.date) >= at(0) && new Date(e.date) < at(7));
+    return {
+      from: at(0),
+      to: at(6),
+      current: i === 5,
+      published: inside.filter((e) => e.status === 'published').length,
+      scheduled: inside.filter((e) => e.status === 'scheduled').length,
+    };
+  });
+  const sum = (key) => weeks.reduce((total, w) => total + w[key], 0);
+  $('activity-total').textContent = `${sum('published')} published`;
+  $('activity-planned').textContent = `and ${sum('scheduled')} scheduled`;
+  $('activity-pill').textContent = late ? 'Behind' : soon ? 'On track' : 'Nothing this week';
+  $('activity-pill').className = `pill ${late ? 'bad' : soon ? 'good' : ''}`;
+
+  // An even top value keeps the middle grid line on a whole number.
+  const top = Math.max(2, Math.ceil(Math.max(...weeks.map((w) => w.published + w.scheduled)) / 2) * 2);
+  const short = (date) => format(date, { day: 'numeric', month: 'short' });
+  $('chart').replaceChildren(
+    ...[top, top / 2, 0].map((value) => {
+      const line = el('span', { className: 'grid-line', textContent: value });
+      line.style.setProperty('--at', value / top);
+      line.setAttribute('aria-hidden', 'true');
+      return line;
+    }),
+    el(
+      'ul',
+      { className: 'cols' },
+      ...weeks.map((w) => {
+        const text = `${count(w.published, 'post')} published, ${w.scheduled} scheduled`;
+        const bar = (key) => {
+          const node = el('i', { className: `is-${key}` });
+          node.style.height = `${(w[key] / top) * 100}%`;
+          return node;
+        };
+        const col = el(
+          'li',
+          { tabIndex: 0, className: w.current ? 'current' : '' },
+          el('span', { className: 'bars' }, w.scheduled ? bar('scheduled') : null, w.published ? bar('published') : null),
+          el('span', { className: 'label', textContent: w.current ? 'This week' : short(w.from) }),
+          el('span', { className: 'tip' }, el('strong', { textContent: `${short(w.from)} to ${short(w.to)}` }), text)
+        );
+        col.setAttribute('aria-label', `Week of ${short(w.from)}: ${text}`);
+        return col;
+      })
+    )
+  );
+}
+
+function renderSidebar(all) {
+  $('side-types').replaceChildren(
+    ...Object.entries(TYPES).map(([type, label]) => {
+      const node = el(
+        'button',
+        {
+          type: 'button',
+          onclick: () => {
+            typeFilter = type;
+            renderTimeline();
+            showView('timeline');
+          },
+        },
+        icon(type),
+        el('span', { textContent: type === 'instagram' ? 'Instagram posts' : label }),
+        el('small', { textContent: all.filter((e) => e.type === type).length })
+      );
+      node.dataset.type = type;
+      return node;
+    })
+  );
+  const recent = all.filter((e) => e.item).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 4);
+  $('recents-group').hidden = !recent.length;
+  $('recents').replaceChildren(
+    ...recent.map((e) => el('button', { type: 'button', title: e.title, onclick: () => openEntry(e) }, el('span', { textContent: e.title })))
+  );
+}
+
+function renderCalendar(all) {
+  const now = new Date();
   const byDay = Map.groupBy(all.filter((e) => e.date), (e) => dayKey(new Date(e.date)));
   const first = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
   const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -214,6 +385,7 @@ function showDay(key) {
   $('filter-status').value = '';
   typeFilter = '';
   renderTimeline();
+  showView('timeline');
   const row = $(`day-${key}`);
   row.scrollIntoView({ block: 'center' });
   row.querySelector('.title').focus({ preventScroll: true });
@@ -343,6 +515,7 @@ function renderInstagram() {
         entry.post?.has_image
           ? el('img', { src: `/instagram/${entry.post.id}/image`, alt: entry.title, loading: 'lazy' })
           : el('span', { className: 'tile-title' }, icon(entry.type), entry.title),
+        entry.post?.media_type === 'VIDEO' ? el('span', { className: 'play' }, icon('play')) : null,
         el('span', {
           className: 'tile-meta',
           textContent: [
@@ -361,7 +534,7 @@ function renderInstagram() {
 }
 
 function render() {
-  renderHero();
+  renderHome();
   renderTimeline();
   renderInstagram();
 }
@@ -516,13 +689,17 @@ $('disconnect').addEventListener('click', async () => {
   }
 });
 
+function showView(name) {
+  for (const button of document.querySelectorAll('[data-view]')) {
+    const active = button.dataset.view === name;
+    button.setAttribute('aria-pressed', String(active));
+    $(button.dataset.view).hidden = !active;
+    if (active) $('view-name').textContent = button.querySelector('span').textContent;
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
 for (const button of document.querySelectorAll('[data-view]')) {
-  button.addEventListener('click', () => {
-    for (const other of document.querySelectorAll('[data-view]')) {
-      other.setAttribute('aria-pressed', String(other === button));
-      $(other.dataset.view).hidden = other !== button;
-    }
-  });
+  button.addEventListener('click', () => showView(button.dataset.view));
 }
 
 const addOptions = (select, options) =>
@@ -538,7 +715,7 @@ form.type.addEventListener('change', paintEditor);
 for (const [id, step] of [['month-back', -1], ['month-next', 1]]) {
   $(id).addEventListener('click', () => {
     monthOffset += step;
-    renderHero();
+    renderCalendar(entries());
   });
 }
 $('weekdays').append(
@@ -548,6 +725,11 @@ $('weekdays').append(
 form.ig_post_id.addEventListener('change', updateLinkedFields);
 $('new').addEventListener('click', () => openEditor());
 $('cancel').addEventListener('click', () => $('editor').close());
+$('viewer-close').addEventListener('click', () => $('viewer').close());
+// Removing the frame stops the video.
+$('viewer').addEventListener('close', () => {
+  if (!$('viewer').open) $('viewer-frame').replaceChildren();
+});
 // The account menu closes like a normal menu: on Escape, or on a click or focus elsewhere.
 const account = $('account');
 for (const type of ['click', 'focusin']) {
