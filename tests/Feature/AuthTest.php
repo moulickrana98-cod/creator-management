@@ -23,8 +23,10 @@ class AuthTest extends TestCase
         $this->post('/register', [
             'name' => 'Asha', 'email' => 'Asha@Example.com',
             'password' => 'Long-enough1', 'password_confirmation' => 'Long-enough1',
-        ])->assertRedirect('/');
+        ])->assertRedirect('/verify-email');
         $this->assertAuthenticated();
+        User::first()->markEmailAsVerified();
+        $this->app['auth']->forgetGuards();
         $this->assertNotSame('Long-enough1', User::first()->password);
         $this->get('/')->assertOk()->assertSee('Asha');
 

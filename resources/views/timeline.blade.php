@@ -95,7 +95,7 @@
     </div>
   </main>
 
-  <p id="notice" role="status"></p>
+  <p id="notice" role="status">{{ session('status') }}</p>
 
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="form" novalidate>

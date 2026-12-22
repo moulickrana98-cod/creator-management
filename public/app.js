@@ -562,4 +562,6 @@ account.addEventListener('keydown', ({ key }) => {
 });
 $('today').addEventListener('click', goToToday);
 
+// A message from the page before this one, such as a confirmed email.
+if ($('notice').textContent) notify($('notice').textContent);
 load().catch((err) => notify(err.message));

@@ -38,10 +38,16 @@ class AuthController extends Controller
             'password_confirmation.same' => 'The passwords do not match.',
         ]);
 
-        Auth::login(User::create($data));
-        $request->session()->regenerate();
+        $this->requireEmailSetup('This site cannot send email yet, so new accounts cannot be confirmed. Ask the site owner.');
 
-        return redirect()->route('timeline');
+        $user = User::create($data);
+        Auth::login($user);
+        $request->session()->regenerate();
+        $page = redirect()->route('verification.notice');
+
+        return $this->sendVerification($user)
+            ? $page
+            : $page->withErrors(['code' => 'Your account is ready, but the email could not be sent. Send a new code.']);
     }
 
     public function showLogin(): View

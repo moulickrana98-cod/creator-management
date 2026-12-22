@@ -58,6 +58,6 @@ If pages show a server error, check that PHP can write to `storage`, `bootstrap/
 
 - Run `php artisan optimize` again after every change to `.env`.
 - Visitors cannot register. To allow it, set `ALLOW_REGISTRATION=true`.
-- "Forgot password" needs a mail provider that offers SMTP. Set these in `.env`: `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`. Until then, the page tells visitors that the site cannot send email.
+- "Forgot password" and new registrations need a mail provider that offers SMTP. Set these in `.env`: `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`. Until then, both pages tell visitors that the site cannot send email.
 - The tap-to-fill demo logins never appear in production, and `php artisan db:seed` refuses to run there.
 - Keep `APP_KEY` safe. Without it, saved Instagram tokens cannot be read.

@@ -27,7 +27,9 @@ class CreateDemo extends Command
 
         $password = Str::password(16, symbols: false);
         DB::transaction(function () use ($data, $password, $samples) {
-            $samples->addContent(User::create($data + ['password' => $password]), 'foodcentric@content.test');
+            $user = User::create($data + ['password' => $password]);
+            $user->markEmailAsVerified();
+            $samples->addContent($user, 'foodcentric@content.test');
         });
         $this->info("Account created: {$data['email']}");
         $this->line("Password: {$password}");

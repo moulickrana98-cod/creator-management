@@ -14,6 +14,7 @@ function problem(input) {
   if (input.type === 'email' && (input.validity.typeMismatch || !/@[^@\s]+\.[^@\s.]+$/.test(value))) {
     return 'Enter a full email address, such as name@example.com.';
   }
+  if ('code' in input.dataset && !/^\d{6}$/.test(value.replace(/\s/g, ''))) return 'The code has 6 digits.';
   if ('rules' in input.dataset && !Object.values(RULES).every((passes) => passes(value))) {
     return 'The password must meet every rule in the list.';
   }

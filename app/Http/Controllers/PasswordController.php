@@ -26,15 +26,16 @@ class PasswordController extends Controller
         $this->lowercaseEmail($request);
         $data = $request->validate(['email' => ['required', ...User::EMAIL_RULES]]);
 
-        if (app()->isProduction() && in_array(config('mail.default'), ['log', 'array'], true)) {
-            throw ValidationException::withMessages([
-                'email' => 'This site cannot send email yet. Ask the site owner to reset your password.',
-            ]);
-        }
+        $this->requireEmailSetup('This site cannot send email yet. Ask the site owner to reset your password.');
         try {
             Password::sendResetLink($data);
         } catch (Throwable $e) {
             report($e);
+            if (app()->isLocal()) {
+                throw ValidationException::withMessages([
+                    'email' => 'The email could not be sent. Check the MAIL_ settings in .env. The reason is in storage/logs/laravel.log.',
+                ]);
+            }
         }
 
         // The reply is the same in every case, so it never reveals who has an account.
@@ -60,6 +61,8 @@ class PasswordController extends Controller
 
         $status = Password::reset($data, function (User $user, string $password) {
             $this->save($user, $password);
+            // The link reached this address, which is all that confirming it would prove.
+            $user->markEmailAsVerified();
             event(new PasswordReset($user));
         });
         if ($status !== Password::PASSWORD_RESET) {

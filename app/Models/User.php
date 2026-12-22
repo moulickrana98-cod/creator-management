@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\EmailVerification;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'ig_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -32,6 +34,12 @@ class User extends Authenticatable
             'ig_token_at' => 'datetime',
             'ig_synced_at' => 'datetime',
         ];
+    }
+
+    /** Sends a code to type in, where Laravel would send a link. */
+    public function sendEmailVerificationNotification(): void
+    {
+        app(EmailVerification::class)->send($this);
     }
 
     public function items(): HasMany

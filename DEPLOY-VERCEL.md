@@ -70,5 +70,5 @@ Run the deploy command again. If the update adds a file in `database/migrations`
 ## Settings
 
 - Visitors cannot register. To allow it, add `ALLOW_REGISTRATION` with the value `true` in the project's environment variables and deploy again.
-- "Forgot password" needs a mail provider that offers SMTP. Add these in the project's environment variables and deploy again: `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`. Until then, the page tells visitors that the site cannot send email.
+- "Forgot password" and new registrations need a mail provider that offers SMTP. Add these in the project's environment variables and deploy again: `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`. Until then, both pages tell visitors that the site cannot send email.
 - The tap-to-fill demo logins never appear online.

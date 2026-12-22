@@ -31,6 +31,8 @@ class DatabaseSeeder extends Seeder
             if (! $user->wasRecentlyCreated) {
                 continue;
             }
+            // These addresses are made up, so nobody could confirm them.
+            $user->markEmailAsVerified();
             $this->addContent($user, $account['email']);
         }
     }

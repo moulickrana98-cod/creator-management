@@ -32,9 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
             $seconds = $e->getHeaders()['Retry-After'] ?? 60;
+            $wait = $seconds > 90 ? ceil($seconds / 60).' minutes' : $seconds.' seconds';
 
             return back()
                 ->withInput($request->only('name', 'email'))
-                ->withErrors(['throttle' => "Too many attempts. Try again in {$seconds} seconds."]);
+                ->withErrors(['throttle' => "Too many attempts. Try again in {$wait}."]);
         });
     })->create();

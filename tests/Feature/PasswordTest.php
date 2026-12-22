@@ -80,6 +80,20 @@ class PasswordTest extends TestCase
         $this->app['env'] = 'testing';
     }
 
+    public function test_a_failed_email_is_only_mentioned_locally(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $user = User::factory()->create();
+
+        $this->app['env'] = 'production';
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors()->assertSessionHas('status');
+        $this->travel(2)->minutes();
+        $this->app['env'] = 'local';
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasErrors('email');
+        $this->app['env'] = 'testing';
+    }
+
     public function test_a_logged_in_user_can_change_their_password(): void
     {
         $this->get('/change-password')->assertRedirect('/login');
